@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background-color: #000;
+            overflow: hidden;
+            font-family: 'Share Tech Mono', monospace;
+            color: #00ffcc;
+        }
+
+        #globeViz {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* UI Overlay */
+        .overlay {
+            position: absolute;
+            pointer-events: none;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            box-shadow: inset 0 0 100px rgba(0, 255, 204, 0.1);
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            z-index: 10;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 20;
+            border: 1px solid #00ffcc;
+            padding: 10px 20px;
+            background: rgba(0, 20, 20, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+
+        .status {
+            font-size: 12px;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
+        .status-blink {
+            animation: blink 2s infinite;
+            color: #ff3333;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .apt-details {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 20;
+            width: 300px;
+            min-height: 100px;
+            border: 1px solid #00ffcc;
+            background: rgba(0, 20, 20, 0.9);
+            padding: 15px;
+            display: none;
+            /* Hidden by default */
+        }
+
+        .apt-details h2 {
+            margin-top: 0;
+            color: #ff3333;
+            text-shadow: 0 0 5px #ff3333;
+            font-size: 20px;
+        }
+
+        .apt-details p {
+            font-size: 14px;
+            line-height: 1.4;
+            color: #00ffcc;
+            margin-bottom: 8px;
+        }
+
+        .label {
+            color: #888;
+            font-size: 10px;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            cursor: pointer;
+            color: #00ff00;
+            font-weight: bold;
+            font-size: 1.2em;
+            transition: color 0.3s;
+        }
+
+        .close-btn:hover {
+            color: #ffffff;
+            text-shadow: 0 0 5px #ff0000;
+        }
+
+        /* Custom Hover Tooltip */
+        .scene-tooltip {
+            position: absolute;
+            display: none;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #00ff00;
+            color: #fff;
+            padding: 8px 12px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px;
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+            z-index: 100;
+            transform: translate(-50%, -150%);
+            /* Center above cursor */
+        }
+
+
+
+        #btn-borders {
+            position: absolute;
+            top: 110px;
+            /* Below monitor box */
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #ffffff;
+            color: #ffffff;
+            padding: 8px 15px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+
+        #btn-borders:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        #btn-fullscreen {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #btn-fullscreen:hover {
+            background: rgba(0, 255, 0, 0.2);
+            box-shadow: 0 0 10px #00ff00;
+            color: #ffffff;
+        }
+    </style>
+    <!-- Import Globe.gl -->
+    <script src="https://unpkg.com/globe.gl"></script>
+    <!-- Import QWebChannel -->
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+
+<body>
+    <div class="overlay"></div>
+    <div class="header">
+        <h1>G-APT // MONITOR</h1>
+        <div class="status">SYSTEM STATUS: <span class="status-blink">LIVE FEED</span></div>
+        <div class="status" id="connection-status">BACKEND: CONNECTING...</div>
+
+    </div>
+
+    <button id="btn-borders" onclick="toggleBorders()">[ TOGGLE BORDERS ]</button>
+    <button id="btn-fullscreen" onclick="toggleFullScreen()">⛶</button>
+
+    <!-- Mouse Hover Tooltip -->
+    <div id="tooltip" class="scene-tooltip"></div>
+
+    <div class="apt-details" id="intel-card">
+        <span class="close-btn" onclick="deselectTarget()">[X]</span>
+        <h2 id="p-name">APT NAME</h2>
+        <span class="label">ORIGIN</span>
+        <p id="p-origin">Unknown</p>
+        <span class="label">TARGETS</span>
+        <p id="p-targets">...</p>
+        <span class="label">TACTICS</span>
+        <p id="p-tactics">...</p>
+    </div>
+
+    <div id="globeViz"></div>
+
+    <script>
+        let backend;
+        let selectedName = null; // Global visual state
+        let bordersVisible = false;
+        let countriesData = null;
+        let highlightedOrigin = null; // Country of selected APT
+
+        // Initialize QWebChannel
+        if (typeof qt !== 'undefined') {
+            new QWebChannel(qt.webChannelTransport, function (channel) {
+                backend = channel.objects.backend;
+            });
+        } else {
+            console.log("QWebChannel not found (running standalone?)");
+        }
+
+        // Initialize Globe
+        const world = Globe()
+            (document.getElementById('globeViz'))
+            .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-dark.jpg')
+            .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
+            .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
+            .atmosphereColor('#00aaff')
+            .atmosphereAltitude(0.25)
+            .pointOfView({ lat: 20, lng: 0, altitude: 2.5 })
+            .pointLabel(() => '') // Disable default browser title tooltip
+            // Dynamic Color: Green if selected, Neon Red otherwise
+            .pointColor(d => d.name === selectedName ? '#00ff00' : '#ff3333')
+            // Dynamic Altitude: Spikes up if selected, but sits above borders (0.004) if not
+            .pointAltitude(d => d.name === selectedName ? 0.15 : 0.02)
+            // Dynamic Radius: Larger base size (0.6) for easier clicking
+            .pointRadius(d => d.name === selectedName ? 0.7 : 0.6)
+            .pointsMerge(false)
+            .pointsMerge(false)
+            // Polygons (Borders) Configuration
+            .polygonStrokeColor(() => bordersVisible ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0,0,0,0)')
+            .polygonCapColor(d => {
+                const countryName = d.properties.NAME || d.properties.ADMIN || "";
+                const targetName = highlightedOrigin || "";
+                if (targetName && (countryName.includes(targetName) || targetName.includes(countryName))) {
+                    return 'rgba(0, 255, 0, 0.15)'; // Cyber Green
+                }
+                return 'rgba(0, 0, 0, 0)';
+            })
+            .polygonSideColor(() => 'rgba(0, 0, 0, 0)')
+            .polygonAltitude(0.004)
+            .onPointClick(node => {
+                highlightAPT(node.name); // Updates visual state
+                showIntelCard(node);
+                focusOnLocation(node.lat, node.lng); // Center camera on click
+                if (backend) {
+                    backend.on_apt_clicked(node.id);
+                } else {
+                    console.log("Clicked APT:", node.id, node.name);
+                }
+            })
+            .onPointHover(hoverObj => {
+                const tooltip = document.getElementById('tooltip');
+                if (hoverObj) {
+                    tooltip.style.display = 'block';
+                    tooltip.innerHTML = `<strong>${hoverObj.name}</strong>`;
+                } else {
+                    tooltip.style.display = 'none';
+                }
+            });
+
+        // Track mouse for tooltip positioning
+        document.addEventListener('mousemove', (e) => {
+            const tooltip = document.getElementById('tooltip');
+            if (tooltip.style.display === 'block') {
+                tooltip.style.left = `${e.clientX}px`;
+                tooltip.style.top = `${e.clientY}px`;
+            }
+        });
+
+        // Add custom ripple/pulse effect
+        world.ringsData([])
+            .ringColor(d => d.name === selectedName ? () => 'rgba(0, 255, 0, 0.6)' : () => 'rgba(255, 50, 50, 0.4)')
+            .ringMaxRadius(d => d.name === selectedName ? 5.0 : 1.0)
+            .ringPropagationSpeed(1.5)
+            .ringRepeatPeriod(1500)
+            .ringAltitude(0.01); // Visible above borders (0.004)
+
+        // Function exposed to Python to load data
+        window.loadData = function (json_data) {
+            const data = JSON.parse(json_data);
+
+            // Format data for Globe.gl
+            // Expected JSON: list of dicts with lat, lon, name, id
+            world.pointsData(data);
+            world.ringsData(data); // Add rings to same points for pulse effect
+
+            document.getElementById('connection-status').innerText = "BACKEND: CONNECTED";
+            document.getElementById('connection-status').style.color = "#00ffcc";
+
+            // Labels (Text) - Initialize empty, will be populated on selection
+            world.labelsData([])
+                .labelText('name')
+                .labelSize(1.5)
+                .labelColor(() => '#00ff00')
+                .labelAltitude(0.25)
+                .labelFaceRotation(world => world.getPointOfView().rotation);
+        };
+
+        // Fly-To Camera function
+        window.focusOnLocation = function (lat, lng) {
+            // Altitude adjusted to 2.1 for perfect framing
+            world.pointOfView({ lat: lat, lng: lng, altitude: 2.1 }, 2000); // 2s smooth flight
+        };
+
+        window.showIntelCard = function (node) {
+            document.getElementById('intel-card').style.display = 'block';
+            document.getElementById('p-name').innerText = node.name || 'Unknown';
+            document.getElementById('p-origin').innerText = node.origin || 'Unknown';
+            document.getElementById('p-targets').innerText = node.targets || 'Unknown';
+            // Handle different key naming (tactics vs description)
+            document.getElementById('p-tactics').innerText = node.tactics || node.description || 'Unknown';
+        }
+
+        window.highlightAPT = function (name) {
+            selectedName = name;
+
+            // Find Origin
+            if (world) {
+                const currentPoints = world.pointsData();
+                const node = currentPoints.find(p => p.name === name);
+                if (node) {
+                    highlightedOrigin = node.origin; // Set Origin
+                    world.labelsData([node]);
+                }
+
+                // Ensure Borders Data is Loaded (for Highlight)
+                if (!countriesData) {
+                    fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
+                        .then(res => res.json())
+                        .then(data => {
+                            countriesData = data.features || data;
+                            world.polygonsData(countriesData);
+                            // Render will happen automatically
+                        });
+                } else {
+                    // Force Re-render to show highlight
+                    world.polygonsData(countriesData);
+                }
+
+                world.pointsData(currentPoints);
+                world.ringsData(currentPoints);
+            }
+        }
+
+        window.deselectTarget = function () {
+            // 1. Ocultar interfaz
+            document.getElementById('intel-card').style.display = 'none';
+
+            // 2. Limpiar variable de estado
+            selectedName = null;
+            highlightedOrigin = null;
+
+            // 3. Forzar actualización visual del globo (volver a rojo)
+            if (world) {
+                world.pointsData(world.pointsData());
+                world.ringsData(world.ringsData());
+                world.labelsData([]); // Clear label
+                // Refresh polygons to remove highlight
+                if (countriesData) world.polygonsData(countriesData);
+            }
+        }
+
+        window.toggleBorders = function () {
+            const btn = document.getElementById('btn-borders');
+
+            if (!bordersVisible) {
+                // ACTIVATE
+                if (!countriesData) {
+                    // Download first if not cached
+                    btn.innerText = "[ LOADING... ]";
+                    // Use robust GeoJSON source
+                    fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
+                        .then(res => res.json())
+                        .then(data => {
+                            // Ensure we access features array if present, or data itself
+                            countriesData = data.features || data;
+
+                            world.polygonsData(countriesData);
+                            bordersVisible = true;
+                            btn.innerText = "[ HIDE BORDERS ]";
+                            btn.style.borderColor = "#00ff00";
+                            btn.style.color = "#00ff00";
+                        })
+                        .catch(err => {
+                            console.error("Error loading borders:", err);
+                            btn.innerText = "[ ERROR ]";
+                            setTimeout(() => btn.innerText = "[ TOGGLE BORDERS ]", 2000);
+                        });
+                } else {
+                    // Use cached data
+                    world.polygonsData(countriesData);
+                    bordersVisible = true;
+                    btn.innerText = "[ HIDE BORDERS ]";
+                    btn.style.borderColor = "#00ff00";
+                    btn.style.color = "#00ff00";
+                }
+            } else {
+                // DEACTIVATE
+                // Don't clear data, just toggle visibility flag
+                bordersVisible = false;
+                if (countriesData) world.polygonsData(countriesData); // Re-render with new transparent stroke
+
+                btn.innerText = "[ SHOW BORDERS ]";
+                btn.style.borderColor = "#ffffff";
+                btn.style.color = "#ffffff";
+            }
+        }
+
+        window.toggleFullScreen = function () {
+            if (backend) {
+                backend.toggle_fullscreen_js();
+            } else {
+                console.log("Full Screen Toggle (Backend not connected)");
+            }
+        }
+    </script>
+</body>
+
+</html>
+```
