@@ -23,7 +23,7 @@ If you want to run the tool from Python or modify the source code:
 
 1. Clone the repository:
    
-Bash: git clone [https://github.com/YOUR_USERNAME/G-APT-Monitor.git](https://github.com/YOUR_USERNAME/G-APT-Monitor.git)
+Bash: git clone [https://github.com/carlitosspro/G-APT-Monitor.git](https://github.com/carlitosspro/G-APT-Monitor.git)
 
 2. Install dependencies:
 
@@ -60,3 +60,4 @@ Personal & Educational Use Only. This project is free to use for personal study,
 Interested in this project or Cyber Intelligence? Let's connect:
 
 🔗 Carlos Álvarez Díaz (Código Charlie): www.linkedin.com/in/carlos-alvarez-diaz-codigo-charlie
+
